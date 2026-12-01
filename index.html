@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long should a top spin?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     CONFIG lives in the <script> at the bottom (SCRIPT_URL).
+     ============================================================ */
+  :root {
+    --bg: #f6f1e7;
+    --ink: #1f1b16;
+    --muted: #6d655a;
+    --accent: #d9482b;
+    --accent-dark: #b23a21;
+    --card: #fffdf8;
+    --line: #e4dccd;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(ellipse at 50% 30%, #fbf7ef 0%, var(--bg) 70%);
+    color: var(--ink);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  main {
+    width: 100%; max-width: 480px;
+    text-align: center;
+  }
+  .screen { display: none; animation: fade .35s ease; }
+  .screen.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  h1 {
+    font-family: Fraunces, Georgia, serif;
+    font-weight: 700;
+    font-size: clamp(2rem, 6vw, 2.6rem);
+    line-height: 1.1;
+    margin: 0 0 14px;
+    letter-spacing: -0.01em;
+  }
+  p { color: var(--muted); line-height: 1.55; margin: 0 0 22px; font-size: 1.02rem; }
+
+  .btn {
+    appearance: none; border: 0; cursor: pointer;
+    font: 600 1.1rem/1 Inter, system-ui, sans-serif;
+    padding: 18px 44px;
+    border-radius: 999px;
+    background: var(--accent); color: #fff;
+    box-shadow: 0 4px 0 var(--accent-dark), 0 10px 24px rgba(217,72,43,.25);
+    transition: transform .08s ease, box-shadow .08s ease, background .2s;
+    min-width: 180px;
+  }
+  .btn:hover { background: #e2532f; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--accent-dark), 0 4px 12px rgba(217,72,43,.25); }
+  .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .btn[disabled] { opacity: .5; cursor: default; }
+  .btn.stop { background: var(--ink); box-shadow: 0 4px 0 #000, 0 10px 24px rgba(0,0,0,.2); }
+  .btn.stop:hover { background: #2e2821; }
+
+  .field { margin: 0 auto 26px; max-width: 260px; text-align: left; }
+  .field label { display: block; font-size: .85rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  select {
+    width: 100%; padding: 12px 14px; font: inherit; font-size: 1rem;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink);
+  }
+
+  .stage {
+    position: relative;
+    width: min(320px, 80vw); aspect-ratio: 200 / 270;
+    margin: 0 auto 28px;
+  }
+  .stage svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .hint { min-height: 1.5em; font-size: .95rem; margin-bottom: 18px; }
+
+  .tick {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; margin: 0 auto 22px;
+    font-size: 30px;
+  }
+
+  /* results (local test mode only) */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: .9rem; text-align: left; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; }
+  .small { font-size: .8rem; color: var(--muted); }
+  .link-btn { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .screen { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- 1. Start -->
+  <section class="screen active" id="screen-start" aria-labelledby="t-start">
+    <h1 id="t-start">How long should a spinning top spin?</h1>
+    <p>There's no right answer. Spin the top, then stop it when you think it has spun for the right amount of time.</p>
+    <div class="field">
+      <label for="age">Age group (optional)</label>
+      <select id="age">
+        <option value="">Prefer not to say</option>
+        <option>Under 18</option>
+        <option>18–24</option>
+        <option>25–34</option>
+        <option>35–44</option>
+        <option>45–54</option>
+        <option>55–64</option>
+        <option>65+</option>
+      </select>
+    </div>
+    <button class="btn" id="btn-start">Start</button>
+  </section>
+
+  <!-- 2–5. Top -->
+  <section class="screen" id="screen-top" aria-label="Spinning top">
+    <div class="stage">
+      <svg viewBox="0 0 200 270" role="img" aria-label="A spinning top">
+        <defs>
+          <clipPath id="bodyClip">
+            <path d="M24 118 C24 92 62 78 100 78 C138 78 176 92 176 118 C176 150 128 196 104 236 Q100 242 96 236 C72 196 24 150 24 118 Z"/>
+          </clipPath>
+          <clipPath id="stemClip">
+            <rect x="91" y="22" width="18" height="62" rx="6"/>
+          </clipPath>
+          <radialGradient id="shade" cx="35%" cy="30%" r="80%">
+            <stop offset="0%" stop-color="#fff" stop-opacity=".45"/>
+            <stop offset="45%" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#000" stop-opacity=".35"/>
+          </radialGradient>
+          <linearGradient id="stemShade" x1="0" x2="1">
+            <stop offset="0%" stop-color="#000" stop-opacity=".25"/>
+            <stop offset="40%" stop-color="#fff" stop-opacity=".35"/>
+            <stop offset="100%" stop-color="#000" stop-opacity=".3"/>
+          </linearGradient>
+        </defs>
+
+        <!-- shadow -->
+        <ellipse id="shadow" cx="100" cy="246" rx="42" ry="7" fill="#000" opacity=".14"/>
+
+        <g id="top">
+          <!-- stem -->
+          <g clip-path="url(#stemClip)">
+            <rect x="85" y="20" width="30" height="70" fill="#3b2f25"/>
+            <g id="stemStripes"></g>
+            <rect x="91" y="22" width="18" height="62" fill="url(#stemShade)"/>
+          </g>
+          <!-- body -->
+          <g clip-path="url(#bodyClip)">
+            <rect x="0" y="70" width="200" height="180" fill="#f2c14e"/>
+            <g id="bodyStripes"></g>
+            <!-- equator band -->
+            <rect x="0" y="112" width="200" height="10" fill="#1f1b16" opacity=".85"/>
+            <rect x="0" y="70" width="200" height="180" fill="url(#shade)"/>
+          </g>
+          <!-- tip -->
+          <path d="M96 236 Q100 248 104 236 Z" fill="#3b2f25"/>
+        </g>
+      </svg>
+    </div>
+    <p class="hint" id="hint">Ready when you are.</p>
+    <button class="btn" id="btn-spin">Spin</button>
+  </section>
+
+  <!-- 6. Thanks -->
+  <section class="screen" id="screen-thanks" aria-labelledby="t-thanks">
+    <div class="tick" aria-hidden="true">✓</div>
+    <h1 id="t-thanks">Thank you for your participation</h1>
+    <p id="thanks-note">Your answer has been recorded.</p>
+    <button class="btn" id="btn-restart">Restart</button>
+  </section>
+
+  <!-- Local results (only when SCRIPT_URL is empty; open page with ?results) -->
+  <section class="screen" id="screen-results" aria-labelledby="t-results">
+    <h1 id="t-results">Local test results</h1>
+    <p class="small">These are stored only in this browser because no Google Sheet is connected yet.</p>
+    <div id="results-table"></div>
+    <button class="btn" id="btn-csv">Download CSV</button>
+    <p class="small" style="margin-top:16px"><button class="link-btn" id="btn-clear">Clear local results</button></p>
+  </section>
+
+</main>
+
+<script>
+/* ============================================================
+   CONFIG — paste your Google Apps Script Web App URL here.
+   Leave empty to run in local test mode (results kept in this
+   browser; view them by adding ?results to the page URL).
+   ============================================================ */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzcPaiEPeMqIiySWjgi-GijENUgZ7QuJsMT918x2A6LRBGDD46EnxNLddrujm2yKq7h/exec";
+
+/* ---------- screens ---------- */
+const $ = (id) => document.getElementById(id);
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+}
+
+/* ---------- build stripes ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const PERIOD = 44;          // px between same-colour stripes
+const BODY_COLORS = ["#d9482b", "#2f7d6d"];
+function buildStripes(group, y, h, colors, width) {
+  for (let x = -PERIOD * 2, i = 0; x < 200 + PERIOD * 2; x += PERIOD / 2, i++) {
+    const c = colors[i % colors.length];
+    if (!c) continue;
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", y);
+    r.setAttribute("width", width); r.setAttribute("height", h);
+    r.setAttribute("fill", c);
+    group.appendChild(r);
+  }
+}
+buildStripes($("bodyStripes"), 70, 180, [BODY_COLORS[0], null, BODY_COLORS[1], null], 12);
+buildStripes($("stemStripes"), 20, 70, ["#f2c14e", null], 6);
+
+/* ---------- animation ---------- */
+const topEl = $("top"), shadowEl = $("shadow");
+const bodyStripes = $("bodyStripes"), stemStripes = $("stemStripes");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MAX_SPEED = 1100;     // stripe px per second at full spin
+const TIP_X = 100, TIP_Y = 242;
+
+let mode = "idle";          // idle | spinning | stopping | fallen
+let speed = 0, offset = 0, t = 0, lean = 0, last = 0, rafId = 0, fallStart = 0;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - (last || now)) / 1000);
+  last = now; t += dt;
+
+  if (mode === "spinning") {
+    speed += (MAX_SPEED - speed) * Math.min(1, dt * 3);     // spin up
+  } else if (mode === "stopping") {
+    speed *= Math.pow(0.12, dt);                             // decay
+    speed = Math.max(0, speed - 40 * dt);
+    if (speed < 30) { mode = "fallen"; fallStart = now; }
+  } else if (mode === "fallen") {
+    speed = Math.max(0, speed - 200 * dt);
+  }
+
+  offset = (offset + speed * dt) % PERIOD;
+  bodyStripes.setAttribute("transform", `translate(${offset} 0)`);
+  stemStripes.setAttribute("transform", `translate(${offset * 0.25} 0)`);
+  // stripes blur together at speed
+  bodyStripes.setAttribute("opacity", (1 - 0.55 * speed / MAX_SPEED).toFixed(3));
+
+  // wobble/precession: small when fast, bigger as it slows
+  const spinFrac = speed / MAX_SPEED;
+  let angle = 0;
+  if (mode === "spinning" || mode === "stopping") {
+    const amp = (reduceMotion ? 0.6 : 1.5) + (1 - spinFrac) * (reduceMotion ? 3 : 9);
+    const rate = 5 + (1 - spinFrac) * 3;
+    angle = Math.sin(t * rate) * amp;
+    lean = angle;
+  } else if (mode === "fallen") {
+    const k = Math.min(1, (now - fallStart) / 600);
+    const ease = 1 - Math.pow(1 - k, 3);
+    const dir = lean >= 0 ? 1 : -1;
+    angle = lean + (dir * 24 - lean) * ease;
+    if (k >= 1 && speed === 0) { draw(angle); rafId = 0; return; }
+  }
+  draw(angle);
+  rafId = requestAnimationFrame(frame);
+}
+function draw(angle) {
+  topEl.setAttribute("transform", `rotate(${angle.toFixed(2)} ${TIP_X} ${TIP_Y})`);
+  shadowEl.setAttribute("rx", (42 + Math.abs(angle) * 0.8).toFixed(1));
+}
+function startLoop() { if (!rafId) { last = 0; rafId = requestAnimationFrame(frame); } }
+function resetTop() {
+  cancelAnimationFrame(rafId); rafId = 0;
+  mode = "idle"; speed = 0; offset = 0; lean = 0; t = 0;
+  bodyStripes.setAttribute("transform", ""); bodyStripes.setAttribute("opacity", "1");
+  stemStripes.setAttribute("transform", "");
+  draw(0);
+}
+
+/* ---------- survey flow ---------- */
+let spinStartedAt = 0;
+const spinBtn = $("btn-spin");
+
+$("btn-start").addEventListener("click", () => {
+  resetTop();
+  spinBtn.textContent = "Spin"; spinBtn.className = "btn"; spinBtn.disabled = false;
+  $("hint").textContent = "Ready when you are.";
+  show("screen-top");
+  spinBtn.focus();
+});
+
+spinBtn.addEventListener("click", () => {
+  if (mode === "idle") {
+    mode = "spinning";
+    spinStartedAt = performance.now();
+    startLoop();
+    spinBtn.textContent = "Stop"; spinBtn.className = "btn stop";
+    $("hint").textContent = "Press Stop when it has spun long enough.";
+  } else if (mode === "spinning") {
+    const seconds = (performance.now() - spinStartedAt) / 1000;
+    mode = "stopping";
+    spinBtn.disabled = true;
+    $("hint").textContent = "";
+    submit(seconds);
+    setTimeout(() => show("screen-thanks"), 2000);
+  }
+});
+
+$("btn-restart").addEventListener("click", () => {
+  $("age").value = "";
+  resetTop();
+  show("screen-start");
+});
+
+/* ---------- saving ---------- */
+const LOCAL_KEY = "spinSurveyResponses";
+function makeId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+}
+function submit(seconds) {
+  const record = {
+    id: makeId(),
+    submittedAt: new Date().toISOString(),
+    spinSeconds: Math.round(seconds * 1000) / 1000,
+    ageGroup: $("age").value
+  };
+  if (SCRIPT_URL) {
+    // text/plain avoids a CORS preflight; Apps Script reads e.postData.contents
+    fetch(SCRIPT_URL, {
+      method: "POST", mode: "no-cors", keepalive: true,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(record)
+    }).catch(() => {});
+    $("thanks-note").textContent = "Your answer has been recorded.";
+  } else {
+    const all = loadLocal(); all.push(record);
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(all)); } catch (e) {}
+    $("thanks-note").textContent = "Test mode: answer saved in this browser (add ?results to the URL to see them).";
+  }
+}
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(LOCAL_KEY) || "[]"); } catch (e) { return []; }
+}
+
+/* ---------- local results view (test mode) ---------- */
+function renderResults() {
+  const rows = loadLocal();
+  const wrap = $("results-table");
+  wrap.textContent = "";
+  if (!rows.length) { wrap.textContent = "No responses yet."; return; }
+  const table = document.createElement("table");
+  const head = table.insertRow();
+  ["Submitted", "Spin time (s)", "Age group"].forEach(h => {
+    const th = document.createElement("th"); th.textContent = h; head.appendChild(th);
+  });
+  rows.forEach(r => {
+    const tr = table.insertRow();
+    [new Date(r.submittedAt).toLocaleString(), r.spinSeconds.toFixed(2), r.ageGroup || "—"]
+      .forEach(v => { tr.insertCell().textContent = v; });
+  });
+  wrap.appendChild(table);
+}
+$("btn-csv").addEventListener("click", () => {
+  const rows = loadLocal();
+  const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+  const csv = ["Response ID,Submitted at,Spin time (s),Age group"]
+    .concat(rows.map(r => [r.id, r.submittedAt, r.spinSeconds, r.ageGroup].map(esc).join(",")))
+    .join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "spin-survey-results.csv";
+  a.click();
+});
+$("btn-clear").addEventListener("click", () => {
+  try { localStorage.removeItem(LOCAL_KEY); } catch (e) {}
+  renderResults();
+});
+if (!SCRIPT_URL && new URLSearchParams(location.search).has("results")) {
+  renderResults(); show("screen-results");
+}
+
+draw(0);
+</script>
+</body>
+</html>
